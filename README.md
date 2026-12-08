@@ -14,7 +14,7 @@
 </div>
 
 <p align="center">
-  <img src="https://alaradirik.github.io/hoiworld/static/images/teaser.png" alt="HOIWorld generates egocentric hand-object interaction videos from hand control, object control, or both." width="100%">
+  <img src="https://github.com/alaradirik/hoiworld/blob/webpage/static/images/teaser.png" alt="HOIWorld generates egocentric hand-object interaction videos from hand control, object control, or both." width="100%">
 </p>
 
 HOIWorld is a dexterous world model that you can drive with **bimanual hand trajectories, 6-DoF object trajectories, or both**. Given a reference frame, a camera trajectory and the action, it generates an egocentric video of the interaction and imagines whatever the action leaves unspecified: how a grasped object responds to the hands, or which hand motion and contacts produce a given object trajectory.
