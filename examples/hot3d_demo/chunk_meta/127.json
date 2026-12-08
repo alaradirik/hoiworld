@@ -1,0 +1,13 @@
+{
+  "stem": "P0011_30a5b61d_0025",
+  "mode": "scene_objects",
+  "includes_scene": true,
+  "includes_hands": false,
+  "includes_objects": true,
+  "video": "clips/target_127.mp4",
+  "control_video": "clips/depth_127.mp4",
+  "reference_image": "clips/ref_127.png",
+  "foreground_mask": "clips/mask_127.npz",
+  "fg_mask_semantics": "uint8 0=background 1=foreground_mesh",
+  "prompt": "Egocentric view of a person in a workshop setting with various tools and equipment visible in the background. The right hand holds a wooden box while the left hand holds a wooden plate, positioning the box on the plate."
+}

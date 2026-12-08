@@ -1,0 +1,13 @@
+{
+  "stem": "P0012_476bae57_0018",
+  "mode": "scene_hands",
+  "includes_scene": true,
+  "includes_hands": true,
+  "includes_objects": false,
+  "video": "clips/target_320.mp4",
+  "control_video": "clips/depth_320.mp4",
+  "reference_image": "clips/ref_320.png",
+  "foreground_mask": "clips/mask_320.npz",
+  "fg_mask_semantics": "uint8 0=background 1=foreground_mesh",
+  "prompt": "Egocentric view of a person in a workshop-like setting with tools and equipment visible in the background. The left hand holds a small green can, rotating it to display the label, while the right hand holds a wooden plate steady on the lap. Nearby, a red carton and wooden spoon rest on a table to the right."
+}
