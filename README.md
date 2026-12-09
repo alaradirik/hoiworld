@@ -19,9 +19,6 @@
 
 HOIWorld is a dexterous world model that you can drive with **bimanual hand trajectories, 6-DoF object trajectories, or both**. Given a reference frame, a camera trajectory and the action, it generates an egocentric video of the interaction and imagines whatever the action leaves unspecified: how a grasped object responds to the hands, or which hand motion and contacts produce a given object trajectory.
 
-- **One control video for every action.** A geometric action compiler renders the scene, camera and action into a single view-aligned control video. The static scene appears as plain depth; the controlled hands and objects appear as **peeled depth**, which keeps fingers and grasped surfaces hidden by occlusion.
-- **No action-specific encoders.** The peeled hits are drawn in the color channels that a grayscale depth control leaves unused, so the control video enters the depth-control branch of a pretrained video model unchanged. Hand, object and joint control differ only in which meshes are peeled.
-- **Action-biased attention.** The only architectural change is a learnable, timestep-gated attention bias that lets background tokens attend more to the action tokens, implemented as a FlexAttention score modifier.
 
 Trained only on HOT3D, HOIWorld outperforms specialized baselines under both hand and object control on HOT3D, and transfers zero-shot to EgoDex and OakInk2.
 
@@ -29,23 +26,20 @@ Trained only on HOT3D, HOIWorld outperforms specialized baselines under both han
 
 ## News
 
-- **2026-12**: Code, checkpoints, and sample preprocessed HOT3D clips (`examples/hot3d_demo/`) released. HOT3D preprocessing and geometric action compiler scripts are coming soon.
+- **2026-12**: Code, checkpoints, sample HOT3D clips (`examples/hot3d_demo/`), and HOT3D preprocessing ([`docs/PREPROCESS_HOT3D.md`](docs/PREPROCESS_HOT3D.md)).
 
 ## Installation
 
-Use **Python 3.10+** and a CUDA build of **PyTorch 2.5 or newer**; the action-biased attention relies on `torch.nn.attention.flex_attention`.
+We train and run inference on a single NVIDIA H200 (141 GB), with multi-GPU training supported via `accelerate` (`NUM_GPUS` in `scripts/train.sh`). Requires **Python 3.10+** and a CUDA build of **PyTorch 2.5+** (`torch.nn.attention.flex_attention`).
 
 ```bash
 git clone https://github.com/alaradirik/HOIWorld.git
 cd HOIWorld
 conda create -n hoiworld python=3.10 -y
 conda activate hoiworld
+conda install ffmpeg -y
 pip install -e .
 ```
-
-The inference script also calls `ffmpeg` to write side-by-side comparison videos; install it with your system package manager or `conda install ffmpeg`.
-
-We train and run inference on a single NVIDIA H200 (141 GB). The attention bias runs through `torch.compile`d FlexAttention, which never materializes the full attention matrix; keep compilation enabled (the default), since eager FlexAttention runs out of memory at video resolution.
 
 ## Checkpoints
 
@@ -83,7 +77,7 @@ A dataset split is a directory with a `metadata.csv`; relative paths in the CSV 
 
 Clips are 49 frames at 832×480. The action mask only drives the attention bias: we pool it to the DiT token grid, with one token per 16×16 pixels and one latent frame per four video frames. The action itself reaches the model through the peeled layer of the control video.
 
-[`examples/hot3d_demo/`](examples/hot3d_demo/) includes three preprocessed HOT3D clips—one per control mode (`scene_hands`, `scene_objects`, `hands_objects`)—to illustrate this layout and test inference out of the box. Scripts for building peeled control videos and action masks from raw HOT3D data will be added to this repository.
+[`examples/hot3d_demo/`](examples/hot3d_demo/) includes three preprocessed HOT3D clips—one per control mode (`scene_hands`, `scene_objects`, `hands_objects`)—to illustrate this layout and test inference out of the box. To build training data from raw HOT3D Aria sequences, see [**HOT3D preprocessing**](docs/PREPROCESS_HOT3D.md) (`preprocess/hot3d/`, `scripts/preprocess_hot3d.sh`).
 
 ## Inference
 
@@ -119,7 +113,16 @@ scripts/
 ├── train.py               # base Wan LoRA trainer, reused by train_biased_attn.py
 ├── inference.py           # dataset inference and side-by-side comparisons
 ├── train.sh               # training recipe for both experts
-└── inference.sh           # inference with the released checkpoints
+├── inference.sh           # inference with the released checkpoints
+└── preprocess_hot3d.sh    # Pi3 → peeled compiler → dataset export (batch)
+preprocess/
+├── hot3d/                 # geometric action compiler + Pi3 infer + export
+└── core/                  # chunking, metric scale, paper task sampling
+third_party/
+├── Pi3/                   # git submodule (Pi3X)
+└── hot3d/                 # git submodule (HOT3D toolkit)
+docs/
+└── PREPROCESS_HOT3D.md    # data licenses, env, pipeline
 diffsynth/
 ├── models/wan_video_dit_biased_attn.py   # action-biased attention and action-mask pooling
 └── ...                                   # Wan model, pipeline and trainer from DiffSynth-Studio

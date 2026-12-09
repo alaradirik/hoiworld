@@ -42,9 +42,21 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+[project.optional-dependencies]
+preprocess = [
+    "opencv-python",
+    "open3d>=0.16,<0.20",
+    "trimesh",
+    "projectaria_tools>=1.5.1",
+    "vrs",
+    "safetensors",
+    "transformers",
+    "huggingface_hub",
+]
+
 [tool.setuptools.packages.find]
 where = ["./"]
-include = ["diffsynth", "diffsynth.*"]
+include = ["diffsynth", "diffsynth.*", "preprocess", "preprocess.*"]
 
 [tool.setuptools]
 include-package-data = true

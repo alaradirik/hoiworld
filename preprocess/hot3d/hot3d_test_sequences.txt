@@ -1,0 +1,14 @@
+# HOT3D Aria sequences held out for evaluation.
+# Training preprocessing should exclude these sequence folder names.
+P0001_9c030609
+P0001_550ea2ac
+P0002_2ea9af5b
+P0009_02511c2f
+P0011_b0c895c1
+P0011_e5cb6a80
+P0011_76ea6d47
+P0011_30a5b61d
+P0012_d6272ce1
+P0012_d85e10f6
+P0012_476bae57
+P0015_e3f96b3f

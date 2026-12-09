@@ -1,0 +1,1 @@
+"""HOT3D geometric action compiler and dataset export (HOIWorld preprocessing)."""
