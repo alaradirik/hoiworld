@@ -38,16 +38,23 @@ def estimate_pi3_scale(
     # do not bias the depth ratio upward against visible geometry.
     zbuf = np.full((output_height, output_width), np.inf, dtype=np.float64)
     np.minimum.at(zbuf, (vi[inside], ui[inside]), depth[inside])
-
-    pi3_depth = local_points[vi[accepted], ui[accepted], 2]
-    usable = np.isfinite(pi3_depth) & (pi3_depth > 1e-6)
-    ratios = depth[accepted][usable] / pi3_depth[usable]
+    pi3_depth = local_points[..., 2]
+    usable = (
+        np.isfinite(zbuf)
+        & valid_mask
+        & np.isfinite(pi3_depth)
+        & (pi3_depth > 1e-6)
+    )
+    count = int(usable.sum())
+    if count < min_samples:
+        return 1.0, {"reason": "insufficient_reference_pixels", "samples": count}
+    ratios = zbuf[usable] / pi3_depth[usable]
     ratios = ratios[np.isfinite(ratios) & (ratios > 0)]
     if len(ratios) < min_samples:
         return 1.0, {"reason": "insufficient_depth_ratios", "samples": len(ratios)}
     scale = float(np.median(ratios))
     residual = float(
-        np.median(np.abs(pi3_depth[usable] * scale - depth[accepted][usable]))
+        np.median(np.abs(pi3_depth[usable] * scale - zbuf[usable]))
     )
     return scale, {
         "reason": "gt_geometry",
