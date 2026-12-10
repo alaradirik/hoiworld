@@ -2,7 +2,7 @@
 
 # HOIWorld
 
-**Peeled Depth as a Unified Action Interface for Dexterous World Models**
+### **Peeled Depth as a Unified Action Interface for Dexterous World Models**
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.36535-b31b1b.svg)](https://arxiv.org/abs/2611.36535)
 [![Project Page](https://img.shields.io/badge/Project%20Page-HOIWorld-009e73.svg)](https://alaradirik.github.io/hoiworld/)
@@ -19,14 +19,13 @@
 
 HOIWorld is a dexterous world model that you can drive with **bimanual hand trajectories, 6-DoF object trajectories, or both**. Given a reference frame, a camera trajectory and the action, it generates an egocentric video of the interaction and imagines whatever the action leaves unspecified: how a grasped object responds to the hands, or which hand motion and contacts produce a given object trajectory.
 
-
 Trained only on HOT3D, HOIWorld outperforms specialized baselines under both hand and object control on HOT3D, and transfers zero-shot to EgoDex and OakInk2.
 
 [Installation](#installation) · [Checkpoints](#checkpoints) · [Data format](#data-format) · [Inference](#inference) · [Training](#training) · [Citation](#citation)
 
 ## News
 
-- **2026-12**: Code, checkpoints, sample HOT3D clips (`examples/hot3d_demo/`), and HOT3D preprocessing ([`docs/PREPROCESS_HOT3D.md`](docs/PREPROCESS_HOT3D.md)).
+- **2026-12**: Code, checkpoints, sample HOT3D clips (`examples/hot3d_demo/`), and HOT3D preprocessing / geometric action compiler code ([`docs/PREPROCESS_HOT3D.md`](docs/PREPROCESS_HOT3D.md)) are released.
 
 ## Installation
 
@@ -54,6 +53,10 @@ Wan2.2-Fun-A14B-Control/
 └── google/umt5-xxl/
 ```
 
+```bash
+hf download alibaba-pai/Wan2.2-Fun-A14B-Control --local-dir <your_target_data_folder>/Wan2.2-Fun-A14B-Control
+```
+
 Then download the HOIWorld weights, one LoRA per expert:
 
 ```bash
@@ -64,24 +67,36 @@ Each `step-40000.safetensors` file holds the rank-32 LoRA weights on the self-at
 
 ## Data format
 
-A dataset split is a directory with a `metadata.csv`; relative paths in the CSV are resolved against that directory.
+The geometric action compiler converts a reference image, camera trajectory, and hand and/or 6-DoF object trajectories into a peeled control video and an action mask. Both **training and inference** expect a [DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio)-style split directory with a `metadata.csv` (relative paths are resolved against that directory) and the per-clip action masks that drive action-biased attention:
+
+```
+<data_split>/
+├── metadata.csv
+├── clips/
+│   ├── depth_001.mp4      # peeled control video (49 frames, 832×480)
+│   ├── target_001.mp4     # ground-truth RGB clip
+│   ├── ref_001.png        # first frame
+│   └── mask_001.npz       # action mask (uint8 `fg_mask`, shape [T, H, W])
+└── chunk_meta/            # optional; used by inference.py to name outputs by source stem and parse input mode 
+    └── 001.json
+```
+
+Each row in `metadata.csv` specifies one 49-frame, 832×480 clip:
 
 | Column | Content |
 |---|---|
-| `video` | Target RGB clip (`.mp4`); used as ground truth for training and comparisons. |
+| `video` | Target RGB clip (`.mp4`); ground truth for training and side-by-side inference comparisons. |
 | `control_video` | Peeled control video (`.mp4`): grayscale scene depth with the peeled action layer in color. |
 | `reference_image` | First frame of the clip (`.png` / `.jpg`). |
 | `prompt` | Text description of the interaction. |
-| `mode` | Control mode: `scene_hands` (hand control), `scene_objects` (object control) or `hands_objects` (joint control without a scene). |
+| `mode` | Control mode: `scene_hands` (hand control), `scene_objects` (object control), or `hands_objects` (joint control without a scene). |
 | `foreground_mask` | Action mask (`.npz`) with a `uint8` array `fg_mask` of shape `[T, H, W]`: `1` on visible pixels of the controlled meshes, `0` elsewhere. |
 
-Clips are 49 frames at 832×480. The action mask only drives the attention bias: we pool it to the DiT token grid, with one token per 16×16 pixels and one latent frame per four video frames. The action itself reaches the model through the peeled layer of the control video.
-
-[`examples/hot3d_demo/`](examples/hot3d_demo/) includes three preprocessed HOT3D clips—one per control mode (`scene_hands`, `scene_objects`, `hands_objects`)—to illustrate this layout and test inference out of the box. To build training data from raw HOT3D Aria sequences, see [**HOT3D preprocessing**](docs/PREPROCESS_HOT3D.md) (`preprocess/hot3d/`, `scripts/preprocess_hot3d.sh`).
+[`examples/hot3d_demo/`](examples/hot3d_demo/) contains a ready-to-run split with three clips-one per control mode—to test inference out of the box. To build a split from raw HOT3D Aria sequences, see [**HOT3D preprocessing**](docs/PREPROCESS_HOT3D.md).
 
 ## Inference
 
-To try HOIWorld on the bundled demo clips (all three control modes):
+To try HOIWorld on the example demo clips (all three control modes):
 
 ```bash
 WAN_ROOT=/path/to/Wan2.2-Fun-A14B-Control \
@@ -90,11 +105,11 @@ MODE=all \
 bash scripts/inference.sh
 ```
 
-Set `MODE` to `scene_hands`, `scene_objects`, `hands_objects`, or `all`, and point `DATA_ROOT` to any dataset split matching the format above (override `CKPT_ROOT` or `OUTPUT_DIR` if needed). For each clip, the script writes the control, ground-truth and predicted videos, the reference frame, and a `*_comparison.mp4` with control, ground truth and prediction side by side. By default the script samples with 50 denoising steps and a classifier-free guidance scale of 5.0; see `python scripts/inference.py --help` for all options.
+Set `MODE` to `scene_hands`, `scene_objects`, `hands_objects` if your dataset has a single mode, or `all` otherwise, and point `DATA_ROOT` to any dataset split matching the format above (override `CKPT_ROOT` or `OUTPUT_DIR` if needed). For each clip, the script writes the control, ground-truth and predicted videos, the reference frame, and a `*_comparison.mp4` with control, ground truth and prediction side by side. By default the script samples with 50 denoising steps and a classifier-free guidance scale of 5.0; see `python scripts/inference.py --help` for all options.
 
 ## Training
 
-Train the two experts one after the other, the high-noise expert on timesteps [900, 1000] and the low-noise expert on [0, 900):
+Start by preparing a training split in the expected format following [**HOT3D preprocessing**](docs/PREPROCESS_HOT3D.md) (excluding the held-out test sequences in [`preprocess/hot3d/hot3d_test_sequences.txt`](preprocess/hot3d/hot3d_test_sequences.txt)). Then train the two experts one after the other—the high-noise expert on timesteps [900, 1000] and the low-noise expert on [0, 900):
 
 ```bash
 WAN_ROOT=/path/to/Wan2.2-Fun-A14B-Control \
@@ -132,7 +147,7 @@ examples/
 
 ## Acknowledgements
 
-This code builds on [DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio), trimmed to the Wan video components HOIWorld needs, and fine-tunes [Wan2.2-Fun-A14B-Control](https://github.com/aigc-apps/VideoX-Fun) from Alibaba PAI, built on [Wan2.2](https://github.com/Wan-Video/Wan2.2). We train on [HOT3D](https://facebookresearch.github.io/hot3d/) and evaluate zero-shot on [EgoDex](https://arxiv.org/abs/2505.11709) and [OakInk2](https://oakink.net/v2/).
+This code builds on [DiffSynth-Studio](https://github.com/modelscope/DiffSynth-Studio), trimmed to the Wan video components HOIWorld needs, and fine-tunes [Wan2.2-Fun-A14B-Control](https://github.com/aigc-apps/VideoX-Fun) from Alibaba PAI, built on [Wan2.2](https://github.com/Wan-Video/Wan2.2). We train on the [HOT3D](https://facebookresearch.github.io/hot3d/) dataset.
 
 ## License
 
