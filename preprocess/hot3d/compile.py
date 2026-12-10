@@ -104,7 +104,7 @@ RGB_STREAM_ID = "214-1"
 from data_loaders.HeadsetPose3dProvider import load_headset_pose_provider_from_csv
 from data_loaders.loader_hand_poses import Handedness
 from data_loaders.loader_object_library import load_object_library
-from data_loaders.ObjectPose3dProvider import load_pose_data_provider_from_csv
+from data_loaders.ObjectPose3dProvider import load_pose_provider_from_csv
 from data_loaders.UmeTrackHandDataProvider import (
     UmeTrackHandDataProvider,
     skin_vertices,
@@ -754,7 +754,7 @@ def main() -> None:
             # Load dynamic objects from CSV directly (skips re-opening the VRS file)
             hot3d_provider = SimpleNamespace(
                 object_library=object_library,
-                object_pose_data_provider=load_pose_data_provider_from_csv(dyn_csv),
+                object_pose_data_provider=load_pose_provider_from_csv(dyn_csv),
             )
         else:
             hot3d_provider = Hot3dDataProvider(

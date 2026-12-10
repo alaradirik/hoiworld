@@ -89,11 +89,11 @@ def _biased_flex_attention(q, k, v, num_heads, gate, fg, bg, tgate, bg_to_fg):
     bg_f = bg.float()
     tgate_f = tgate.float()
 
+    q_scale = gate_f[None, :, None] * tgate_f[:, None, None] * (
+        bg_f[:, None, :] if bg_to_fg else torch.ones_like(bg_f)[:, None, :]
+    )
     def score_mod(score, b, h, q_idx, kv_idx):
-        add = gate_f[h] * tgate_f[b] * fg_f[b, kv_idx]
-        if bg_to_fg:
-            add = add * bg_f[b, q_idx]
-        return score + add
+        return score + q_scale[b, h, q_idx] * fg_f[b, kv_idx]
 
     out = _FLEX_FN(q, k, v, score_mod=score_mod)
     out = rearrange(out, "b n s d -> b s (n d)", n=num_heads)
@@ -204,7 +204,7 @@ def model_fn_wan_video_biased_attn(
     except BaseException:
         _clear_ctx()
         raise
-    if torch.is_grad_enabled(): and out.requires_grad:
+    if torch.is_grad_enabled() and out.requires_grad:
         # Keep ctx alive until gradient is computed during backprop, then clear it
         out.register_hook(
             lambda _grad: torch.autograd.Variable._execution_engine.queue_callback(_clear_ctx)

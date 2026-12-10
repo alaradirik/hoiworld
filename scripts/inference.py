@@ -210,9 +210,9 @@ if __name__ == "__main__":
     parser.add_argument("--wan_root", type=str, required=True,
                         help="Directory of the base Wan2.2-Fun-A14B-Control weights.")
     parser.add_argument("--high_noise_ckpt", type=str,
-                        default="checkpoints/HOIWorld/HOIWorld_high_noise_lora/step-40000.safetensors")
+                        default="checkpoints/HOIWorld/high_noise_lora/step-40000.safetensors")
     parser.add_argument("--low_noise_ckpt", type=str,
-                        default="checkpoints/HOIWorld/HOIWorld_low_noise_lora/step-40000.safetensors")
+                        default="checkpoints/HOIWorld/low_noise_lora/step-40000.safetensors")
     parser.add_argument("--lora_alpha", type=float, default=1.0)
     parser.add_argument("--data_base", type=str, required=True,
                         help="Dataset root; relative paths in metadata.csv are resolved against it.")

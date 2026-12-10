@@ -28,10 +28,10 @@ class ModelLogger:
             sec_per_step = elapsed / self.num_steps
             rec = {"step": self.num_steps, "loss": round(avg_loss, 6), "sec_per_step": round(sec_per_step, 3), "elapsed": round(elapsed, 1)}
             if kwargs.get("lr") is not None:
-                rec["lr"] = float(f"{kwargs["lr"]:.3e}")
+                rec["lr"] = float(f"{kwargs['lr']:.3e}")
             unwrapped = accelerator.unwrap_model(model)
             dit = getattr(getattr(unwrapped, "pipe", None), "dit", None)
-            if dit is not None:
+            if dit is not None and hasattr(dit.blocks[0].self_attn, "attn_bias_gate"):
                 gates = torch.stack([b.self_attn.attn_bias_gate.detach().float()for b in dit.blocks])
                 rec["gate_abs_max"] = round(gates.abs().max().item(), 6)
                 rec["gate_mean"] = round(gates.mean().item(), 6)

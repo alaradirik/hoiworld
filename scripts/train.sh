@@ -53,7 +53,7 @@ accelerate launch "${ACCEL_ARGS[@]}" scripts/train_biased_attn.py \
   --max_steps "$MAX_STEPS" \
   --save_steps "$SAVE_STEPS" \
   --remove_prefix_in_ckpt "pipe.dit." \
-  --output_path "$OUTPUT_ROOT/HOIWorld_high_noise_lora" \
+  --output_path "$OUTPUT_ROOT/high_noise_lora" \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2" \
   --lora_rank 32 \
@@ -88,7 +88,7 @@ accelerate launch "${ACCEL_ARGS[@]}" scripts/train_biased_attn.py \
   --max_steps "$MAX_STEPS" \
   --save_steps "$SAVE_STEPS" \
   --remove_prefix_in_ckpt "pipe.dit." \
-  --output_path "$OUTPUT_ROOT/HOIWorld_low_noise_lora" \
+  --output_path "$OUTPUT_ROOT/low_noise_lora" \
   --lora_base_model "dit" \
   --lora_target_modules "q,k,v,o,ffn.0,ffn.2" \
   --lora_rank 32 \
